@@ -1,0 +1,24 @@
+title: "S3 MFA Delete disabled and no active lifecycle rule"
+enabled: false
+policyType: Violation
+alertEnabled: false
+queryId: Custom_AWS_S3_MFADeleteOff_NoLifecycle
+severity: medium
+description: |-
+  Flags S3 buckets where MFA Delete is disabled AND no enabled lifecycle rule
+  with an Expiration action is attached. Buckets whose object retention is
+  already governed by an active lifecycle rule are excluded.
+
+  Note: this does not inspect Rule Filters. A rule that only covers a prefix
+  (e.g. Filter: Prefix='logs/') still satisfies the check even though the
+  rest of the bucket is unmanaged. Tighten in environments where partial
+  coverage is a concern.
+remediation: |-
+  Either:
+  1. Enable MFA Delete on the bucket, OR
+  2. Attach a lifecycle configuration with at least one enabled rule that
+     governs object retention/expiration.
+
+  From CLI to attach a minimal lifecycle rule:
+    aws s3api put-bucket-lifecycle-configuration --bucket <bucket-name> \
+      --lifecycle-configuration file://lifecycle.json

@@ -1,0 +1,37 @@
+queryId: Custom_AWS_S3_MFADeleteOff_NoLifecycle
+queryText: |-
+  {
+      source {
+          LW_CFG_AWS_S3 bucket
+          with LW_CFG_AWS_S3_GET_BUCKET_VERSIONING versioning
+      }
+      filter {
+          (
+              not value_exists(versioning.RESOURCE_CONFIG:MFADelete)
+              or versioning.RESOURCE_CONFIG:MFADelete <> 'Enabled'
+          )
+          and not (bucket.URN in {
+              source {
+                  LW_CFG_AWS_S3 b2
+                  with LW_CFG_AWS_S3_GET_BUCKET_LIFECYCLE_CONFIGURATION lifecycle,
+                  array_to_rows(lifecycle.RESOURCE_CONFIG:Rules) as (rule)
+              }
+              filter {
+                  rule:Status = 'Enabled'
+                  and value_exists(rule:Expiration)
+              }
+              return distinct {
+                  b2.URN
+              }
+          })
+      }
+      return distinct {
+          bucket.ACCOUNT_ALIAS,
+          bucket.ACCOUNT_ID,
+          bucket.ARN as RESOURCE_KEY,
+          bucket.RESOURCE_REGION,
+          bucket.RESOURCE_TYPE,
+          bucket.SERVICE,
+          'S3BucketMFADeleteOffAndNoLifecycle' as COMPLIANCE_FAILURE_REASON
+      }
+  }
